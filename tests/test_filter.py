@@ -10,12 +10,13 @@ GENERATOR = ROOT / "build" / "make_test_raster"
 
 
 class FilterTests(unittest.TestCase):
-    def run_filter(self, options=""):
+    def run_filter(self, options="", raster_copies=1, argv_copies=1):
         with tempfile.TemporaryDirectory() as directory:
             raster = pathlib.Path(directory) / "page.ras"
-            subprocess.run([GENERATOR, raster], check=True)
+            subprocess.run([GENERATOR, raster, str(raster_copies)], check=True)
             return subprocess.run(
-                [FILTER, "1", "test", "fixture", "1", options, raster],
+                [FILTER, "1", "test", "fixture", str(argv_copies), options,
+                 raster],
                 check=True,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -61,18 +62,19 @@ class FilterTests(unittest.TestCase):
     def test_version(self):
         result = subprocess.run([FILTER, "--version"], check=True, text=True,
                                 stdout=subprocess.PIPE)
-        self.assertRegex(result.stdout, r"^rasterto4barcode-tspl 0\.1\.0")
+        self.assertRegex(result.stdout, r"^rasterto4barcode-tspl 0\.1\.1")
 
-    def test_copy_count_is_safely_bounded(self):
-        with tempfile.TemporaryDirectory() as directory:
-            raster = pathlib.Path(directory) / "page.ras"
-            subprocess.run([GENERATOR, raster], check=True)
-            result = subprocess.run(
-                [FILTER, "1", "test", "fixture", "999999", "", raster],
-                check=True,
-                stdout=subprocess.PIPE,
-            )
+    def test_raster_copy_count_overrides_job_copy_count(self):
+        result = self.run_filter(raster_copies=1, argv_copies=5)
+        self.assertTrue(result.stdout.endswith(b"\r\nPRINT 1,1\r\n"))
+
+    def test_raster_copy_count_is_safely_bounded(self):
+        result = self.run_filter(raster_copies=999999, argv_copies=1)
         self.assertTrue(result.stdout.endswith(b"\r\nPRINT 1,999\r\n"))
+
+    def test_job_copy_count_is_fallback_for_missing_raster_count(self):
+        result = self.run_filter(raster_copies=0, argv_copies=7)
+        self.assertTrue(result.stdout.endswith(b"\r\nPRINT 1,7\r\n"))
 
 
 if __name__ == "__main__":

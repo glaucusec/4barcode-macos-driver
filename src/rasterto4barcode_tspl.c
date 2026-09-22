@@ -10,7 +10,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#define DRIVER_VERSION "0.1.0"
+#define DRIVER_VERSION "0.1.1"
 
 typedef enum { DITHER_THRESHOLD, DITHER_ORDERED, DITHER_FLOYD } dither_mode_t;
 
@@ -345,7 +345,14 @@ static int process_page(cups_raster_t *raster,
     free(row); free(luma); free(bitmap); free(transformed);
     return 1;
   }
-  fprintf(out, "\r\nPRINT 1,%d\r\n", settings->copies);
+  /* The raster header is authoritative for this page. macOS may expand a
+     multi-copy job into repeated raster pages while leaving argv[4] at the
+     original job copy count. Reusing argv[4] for every expanded page turns a
+     five-copy request into 25 labels. */
+  int page_copies = header->NumCopies > 0
+                        ? clamp_int((int)header->NumCopies, 1, 999)
+                        : settings->copies;
+  fprintf(out, "\r\nPRINT 1,%d\r\n", page_copies);
 
   free(row); free(luma); free(bitmap); free(transformed);
   return ferror(out) ? 1 : 0;
@@ -393,7 +400,10 @@ int main(int argc, char **argv) {
   int result = 0;
   while (cupsRasterReadHeader2(raster, &header)) {
     ++pages;
-    fprintf(stderr, "PAGE: %u 1\n", pages);
+    int page_copies = header.NumCopies > 0
+                          ? clamp_int((int)header.NumCopies, 1, 999)
+                          : settings.copies;
+    fprintf(stderr, "PAGE: %u %d\n", pages, page_copies);
     if (process_page(raster, &header, &settings, stdout) != 0) {
       result = 1;
       break;

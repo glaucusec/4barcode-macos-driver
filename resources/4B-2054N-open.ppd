@@ -1,6 +1,6 @@
 *PPD-Adobe: "4.3"
 *FormatVersion: "4.3"
-*FileVersion: "0.1.0"
+*FileVersion: "0.1.1"
 *LanguageVersion: English
 *LanguageEncoding: ISOLatin1
 *PCFileName: "4B2054NO.PPD"
@@ -8,7 +8,7 @@
 *Product: "(4B-2054N)"
 *ModelName: "4B-2054N Open Driver"
 *ShortNickName: "4B-2054N Open Driver"
-*NickName: "4B-2054N Open Driver v0.1.0"
+*NickName: "4B-2054N Open Driver v0.1.1"
 *1284DeviceID: "MFG:4BARCODE;CMD:TSPL2;MDL:4B-2054N;CLS:PRINTER;"
 *PSVersion: "(3010.000) 550"
 *ColorDevice: False

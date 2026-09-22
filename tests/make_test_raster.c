@@ -1,11 +1,12 @@
 #include <cups/raster.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 int main(int argc, char **argv) {
-  if (argc != 2) return 2;
+  if (argc != 2 && argc != 3) return 2;
   int fd = open(argv[1], O_CREAT | O_TRUNC | O_WRONLY, 0644);
   if (fd < 0) return 3;
   cups_raster_t *r = cupsRasterOpen(fd, CUPS_RASTER_WRITE);
@@ -22,7 +23,7 @@ int main(int argc, char **argv) {
   h.cupsColorOrder = CUPS_ORDER_CHUNKED;
   h.cupsColorSpace = CUPS_CSPACE_K;
   h.cupsNumColors = 1;
-  h.NumCopies = 1;
+  h.NumCopies = argc == 3 ? (unsigned)atoi(argv[2]) : 1;
   strcpy(h.cupsPageSizeName, "Custom.1x1in");
   if (!cupsRasterWriteHeader2(r, &h)) return 5;
   for (unsigned y = 0; y < h.cupsHeight; ++y) {
