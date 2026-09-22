@@ -1,4 +1,5 @@
 build/
 dist/
+vendor-archive/
 *.pkg
 .DS_Store
