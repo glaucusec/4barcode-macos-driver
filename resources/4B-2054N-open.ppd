@@ -1,0 +1,142 @@
+*PPD-Adobe: "4.3"
+*FormatVersion: "4.3"
+*FileVersion: "0.1.0"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "4B2054NO.PPD"
+*Manufacturer: "4BARCODE Community"
+*Product: "(4B-2054N)"
+*ModelName: "4B-2054N Open Driver"
+*ShortNickName: "4B-2054N Open Driver"
+*NickName: "4B-2054N Open Driver v0.1.0"
+*1284DeviceID: "MFG:4BARCODE;CMD:TSPL2;MDL:4B-2054N;CLS:PRINTER;"
+*PSVersion: "(3010.000) 550"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "4"
+*LandscapeOrientation: Plus90
+*cupsVersion: 2.0
+*cupsManualCopies: False
+*cupsFilter: "application/vnd.cups-raster 0 rasterto4barcode-tspl"
+*cupsLanguages: "en"
+*cupsSNMPSupplies: False
+*MaxMediaWidth: "306.14"
+*MaxMediaHeight: "6480"
+*HWMargins: 0 0 0 0
+*CustomPageSize True: "pop pop pop <</PageSize[5 -2 roll]/ImagingBBox null>>setpagedevice"
+*ParamCustomPageSize Width: 1 points 1 306.14
+*ParamCustomPageSize Height: 2 points 1 6480
+*ParamCustomPageSize WidthOffset: 3 points 0 0
+*ParamCustomPageSize HeightOffset: 4 points 0 0
+*ParamCustomPageSize Orientation: 5 int 0 0
+*RequiresPageRegion All: True
+
+*OpenUI *PageSize/Page Size: PickOne
+*OrderDependency: 10 AnySetup *PageSize
+*DefaultPageSize: 4x6.Fullbleed
+*PageSize 58x38mm/58 x 38 mm: "<</PageSize[164.4094 107.7165]/ImagingBBox null>>setpagedevice"
+*PageSize 2x4.Fullbleed/2 x 4 in: "<</PageSize[144 288]/ImagingBBox null>>setpagedevice"
+*PageSize 4x4.Fullbleed/4 x 4 in: "<</PageSize[288 288]/ImagingBBox null>>setpagedevice"
+*PageSize 4x6.Fullbleed/4 x 6 in: "<</PageSize[288 432]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+*OpenUI *PageRegion/Page Size: PickOne
+*OrderDependency: 10 AnySetup *PageRegion
+*DefaultPageRegion: 4x6.Fullbleed
+*PageRegion 58x38mm/58 x 38 mm: "<</PageSize[164.4094 107.7165]/ImagingBBox null>>setpagedevice"
+*PageRegion 2x4.Fullbleed/2 x 4 in: "<</PageSize[144 288]/ImagingBBox null>>setpagedevice"
+*PageRegion 4x4.Fullbleed/4 x 4 in: "<</PageSize[288 288]/ImagingBBox null>>setpagedevice"
+*PageRegion 4x6.Fullbleed/4 x 6 in: "<</PageSize[288 432]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+*DefaultImageableArea: 4x6.Fullbleed
+*ImageableArea 58x38mm: "0 0 164.4094 107.7165"
+*ImageableArea 2x4.Fullbleed: "0 0 144 288"
+*ImageableArea 4x4.Fullbleed: "0 0 288 288"
+*ImageableArea 4x6.Fullbleed: "0 0 288 432"
+*DefaultPaperDimension: 4x6.Fullbleed
+*PaperDimension 58x38mm: "164.4094 107.7165"
+*PaperDimension 2x4.Fullbleed: "144 288"
+*PaperDimension 4x4.Fullbleed: "288 288"
+*PaperDimension 4x6.Fullbleed: "288 432"
+
+*OpenUI *Resolution/Resolution: PickOne
+*OrderDependency: 30 AnySetup *Resolution
+*DefaultResolution: 203dpi
+*Resolution 203dpi/203 dpi: "<</HWResolution[203 203]/cupsBitsPerColor 8/cupsBitsPerPixel 8/cupsColorOrder 0/cupsColorSpace 3>>setpagedevice"
+*CloseUI: *Resolution
+
+*OpenGroup: Media/Media
+*OpenUI *MediaMethod/Print Method: PickOne
+*DefaultMediaMethod: Direct
+*MediaMethod Direct/Direct Thermal: ""
+*MediaMethod Transfer/Thermal Transfer: ""
+*CloseUI: *MediaMethod
+*OpenUI *PaperType/Media Tracking: PickOne
+*DefaultPaperType: LabelGaps
+*PaperType LabelGaps/Labels with gaps: ""
+*PaperType LabelMark/Labels with black mark: ""
+*PaperType Continue/Continuous media: ""
+*CloseUI: *PaperType
+*OpenUI *GapsHeight/Gap or mark height: PickOne
+*DefaultGapsHeight: 3
+*GapsHeight 0/0 mm: ""
+*GapsHeight 1/1 mm: ""
+*GapsHeight 2/2 mm: ""
+*GapsHeight 3/3 mm: ""
+*GapsHeight 4/4 mm: ""
+*GapsHeight 5/5 mm: ""
+*GapsHeight 6/6 mm: ""
+*CloseUI: *GapsHeight
+*CloseGroup: Media
+
+*OpenGroup: Quality/Quality
+*OpenUI *PrintSpeed/Print speed: PickOne
+*DefaultPrintSpeed: 4
+*PrintSpeed 2/2 inches per second: ""
+*PrintSpeed 3/3 inches per second: ""
+*PrintSpeed 4/4 inches per second: ""
+*PrintSpeed 5/5 inches per second: ""
+*PrintSpeed 6/6 inches per second: ""
+*CloseUI: *PrintSpeed
+*OpenUI *Darkness/Darkness: PickOne
+*DefaultDarkness: 8
+*Darkness 0/0: ""
+*Darkness 4/4: ""
+*Darkness 6/6: ""
+*Darkness 8/8: ""
+*Darkness 10/10: ""
+*Darkness 12/12: ""
+*Darkness 15/15: ""
+*CloseUI: *Darkness
+*OpenUI *HalftoneType/Halftone: PickOne
+*DefaultHalftoneType: None
+*HalftoneType None/Threshold: ""
+*HalftoneType FloydSteinberg/Floyd-Steinberg: ""
+*HalftoneType Ordered/Ordered: ""
+*CloseUI: *HalftoneType
+*CloseGroup: Quality
+
+*OpenGroup: Finishing/Finishing
+*OpenUI *PostAction/Post-print action: PickOne
+*DefaultPostAction: TearOff
+*PostAction TearOff/Tear off: ""
+*PostAction None/None: ""
+*PostAction PeelOff/Peel: ""
+*PostAction Cut/Cut: ""
+*CloseUI: *PostAction
+*OpenUI *Origin/Orientation: PickOne
+*DefaultOrigin: Default
+*Origin Default/Normal: ""
+*Origin Rotation180/Rotate 180 degrees: ""
+*CloseUI: *Origin
+*OpenUI *MirrorImage/Mirror image: Boolean
+*DefaultMirrorImage: False
+*MirrorImage True/Yes: ""
+*MirrorImage False/No: ""
+*CloseUI: *MirrorImage
+*OpenUI *NegativeImage/Negative image: Boolean
+*DefaultNegativeImage: False
+*NegativeImage True/Yes: ""
+*NegativeImage False/No: ""
+*CloseUI: *NegativeImage
+*CloseGroup: Finishing

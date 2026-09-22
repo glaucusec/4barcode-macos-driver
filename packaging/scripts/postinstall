@@ -1,0 +1,11 @@
+#!/bin/zsh
+set -euo pipefail
+
+chown -R root:wheel /Library/Printers/4BarcodeOpen
+chmod 0755 /Library/Printers/4BarcodeOpen/bin/rasterto4barcode-tspl
+chown root:wheel /usr/libexec/cups/filter/rasterto4barcode-tspl
+chmod 0755 /usr/libexec/cups/filter/rasterto4barcode-tspl
+chown root:wheel /Library/Printers/PPDs/Contents/Resources/4B-2054N-open.ppd
+chmod 0644 /Library/Printers/PPDs/Contents/Resources/4B-2054N-open.ppd
+launchctl kickstart -k system/org.cups.cupsd
+exit 0

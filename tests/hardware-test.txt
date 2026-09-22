@@ -1,0 +1,3 @@
+OPEN DRIVER TEST
+58 x 38 mm
+Native ARM64 / TSPL2

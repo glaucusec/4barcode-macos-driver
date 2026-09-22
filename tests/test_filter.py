@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+import pathlib
+import subprocess
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FILTER = ROOT / "build" / "rasterto4barcode-tspl"
+GENERATOR = ROOT / "build" / "make_test_raster"
+
+
+class FilterTests(unittest.TestCase):
+    def run_filter(self, options=""):
+        with tempfile.TemporaryDirectory() as directory:
+            raster = pathlib.Path(directory) / "page.ras"
+            subprocess.run([GENERATOR, raster], check=True)
+            return subprocess.run(
+                [FILTER, "1", "test", "fixture", "1", options, raster],
+                check=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+
+    def test_native_architecture(self):
+        result = subprocess.run(["file", FILTER], check=True, text=True,
+                                stdout=subprocess.PIPE)
+        self.assertIn("arm64", result.stdout)
+        self.assertNotIn("x86_64", result.stdout)
+
+    def test_emits_tspl2_and_expected_bitmap_dimensions(self):
+        result = self.run_filter(
+            "MediaMethod=Direct PaperType=LabelGaps GapsHeight=3 "
+            "PrintSpeed=4 Darkness=8"
+        )
+        output = result.stdout
+        self.assertIn(b"SIZE 2.0 mm, 1.0 mm\r\n", output)
+        self.assertIn(b"GAP 3 mm, 0 mm\r\n", output)
+        self.assertIn(b"SET RIBBON OFF\r\n", output)
+        self.assertIn(b"SPEED 4\r\nDENSITY 8\r\n", output)
+        marker = b"BITMAP 0,0,2,8,0,"
+        start = output.index(marker) + len(marker)
+        bitmap = output[start:start + 16]
+        self.assertEqual(len(bitmap), 16)
+        # Clean-room oracle capture from the vendor filter. TSPL2 encodes a
+        # printed dot as 0 and white as 1.
+        self.assertEqual(
+            bitmap,
+            bytes.fromhex("77 77 ae ee dd dd ab bb 77 77 ea ee dd dd ba bb"),
+        )
+        self.assertTrue(output.endswith(b"\r\nPRINT 1,1\r\n"))
+
+    def test_black_mark_and_transfer_options(self):
+        result = self.run_filter(
+            "MediaMethod=Transfer PaperType=LabelMark GapsHeight=4 "
+            "PostAction=Cut PrintSpeed=6 Darkness=12"
+        )
+        self.assertIn(b"BLINE 4 mm, 0 mm\r\n", result.stdout)
+        self.assertIn(b"SET RIBBON ON\r\n", result.stdout)
+        self.assertIn(b"SET CUTTER ON\r\n", result.stdout)
+
+    def test_version(self):
+        result = subprocess.run([FILTER, "--version"], check=True, text=True,
+                                stdout=subprocess.PIPE)
+        self.assertRegex(result.stdout, r"^rasterto4barcode-tspl 0\.1\.0")
+
+    def test_copy_count_is_safely_bounded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            raster = pathlib.Path(directory) / "page.ras"
+            subprocess.run([GENERATOR, raster], check=True)
+            result = subprocess.run(
+                [FILTER, "1", "test", "fixture", "999999", "", raster],
+                check=True,
+                stdout=subprocess.PIPE,
+            )
+        self.assertTrue(result.stdout.endswith(b"\r\nPRINT 1,999\r\n"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
