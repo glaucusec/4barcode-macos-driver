@@ -134,7 +134,15 @@ else
   fi
 fi
 
+queue_exists=false
+if lpstat -p "$queue_name" >/dev/null 2>&1; then
+  queue_exists=true
+fi
+
 if [[ "$dry_run" == true ]]; then
+  if [[ "$queue_exists" == true ]]; then
+    echo "# $queue_name already exists. These commands update it."
+  fi
   echo "lpadmin -p $queue_name -E -v $device_uri -P $ppd_path"
   echo "cupsenable $queue_name"
   echo "cupsaccept $queue_name"
@@ -145,6 +153,10 @@ lpadmin -p "$queue_name" -E -v "$device_uri" -P "$ppd_path"
 cupsenable "$queue_name"
 cupsaccept "$queue_name"
 
-echo "Created side-by-side queue: $queue_name ($device_uri)"
-echo "The existing printer queue was not changed."
+if [[ "$queue_exists" == true ]]; then
+  echo "Updated queue: $queue_name ($device_uri)"
+else
+  echo "Created side-by-side queue: $queue_name ($device_uri)"
+fi
+echo "Other printer queues were not changed."
 echo "Print one test label to '$queue_name' before using it for production."
