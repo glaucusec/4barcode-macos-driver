@@ -23,7 +23,8 @@ not modify Apple's backend.
 - Apple-silicon Mac
 - macOS 27 (earlier recent versions may work)
 - Xcode Command Line Tools
-- 4BARCODE 4B-2054N connected over USB
+- 4BARCODE 4B-2054N connected over USB, or over Wi-Fi or Ethernet with raw
+  printing on port 9100
 
 ## Build and test
 
@@ -73,6 +74,34 @@ sudo ./scripts/add-test-queue.sh
 
 The helper discovers the attached printer's USB URI and creates
 `4BARCODE_4B_2054N_Open`.
+
+For a printer on Wi-Fi or Ethernet, give its address. The helper checks that
+the printer answers, then creates the same queue with a `socket://` device URI:
+
+```sh
+sudo ./scripts/add-test-queue.sh --ip 192.168.1.50
+sudo ./scripts/add-test-queue.sh --ip 192.168.1.50:9100
+```
+
+Give the printer a fixed address, for example a DHCP reservation in the
+router, so the queue keeps working. Add `--dry-run` to see the commands
+without running them.
+
+If you do not know the address, scan the local network and choose a printer
+from the list:
+
+```sh
+sudo ./scripts/add-test-queue.sh --scan
+```
+
+The scan uses `scripts/find-network-printers.sh`, which you can also run on its
+own without sudo (`--json` or `--tsv` for scripts). It checks each address on
+the local subnet (up to 1024 addresses) for port 9100, skips printers that
+announce themselves with Bonjour, and sends the TSPL identity query `~!T` to
+the remaining devices. `--scan` lists printers that reply first, then
+devices that did not reply (marked unverified), because some network modules
+accept print jobs without sending replies. A non-TSPL printer that does not use Bonjour can print
+the query as text; use `--no-query` to list open devices without querying them.
 
 The installer adds only:
 

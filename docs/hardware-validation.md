@@ -18,3 +18,12 @@ correctly on the physical label.
 
 No vendor filter, vendor USB backend, Rosetta translation, or modified system
 printing component was used for this test.
+
+## 4BARCODE 4B-2054N, Wi-Fi, 203 dpi
+
+- macOS: 27.2.1
+- Host architecture: Apple silicon (ARM64)
+- Transport: CUPS `socket` backend, raw TCP port 9100
+- Media: 58 × 38 mm labels, `PageSize=58x38mm`
+- Result: the job completed with no CUPS errors, and the label printed
+  correctly.

@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+### Added
+
+- `add-test-queue.sh --ip HOST[:PORT]` creates the test queue for a Wi-Fi or
+  Ethernet printer through a raw `socket://` URI (port 9100 by default).
+- `add-test-queue.sh --dry-run` prints the queue commands without running them.
+- `scripts/find-network-printers.sh` finds TSPL printers on the local network:
+  port 9100 scan, Bonjour-advertised printers skipped, `~!T` identity query.
+  Text, `--tsv` and `--json` output.
+- `add-test-queue.sh --scan` lists the TSPL printers found, then devices that
+  did not reply (marked unverified), and creates the queue for the one you
+  choose.
+
 ## 0.1.0 - 2026-09-22
 
 First public alpha release.
