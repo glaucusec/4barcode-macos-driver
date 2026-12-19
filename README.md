@@ -23,7 +23,8 @@ not modify Apple's backend.
 - Apple-silicon Mac
 - macOS 27 (earlier recent versions may work)
 - Xcode Command Line Tools
-- 4BARCODE 4B-2054N connected over USB
+- 4BARCODE 4B-2054N connected over USB, or over Wi-Fi or Ethernet with raw
+  printing on port 9100
 
 ## Build and test
 
@@ -73,6 +74,18 @@ sudo ./scripts/add-test-queue.sh
 
 The helper discovers the attached printer's USB URI and creates
 `4BARCODE_4B_2054N_Open`.
+
+For a printer on Wi-Fi or Ethernet, give its address. The helper checks that
+the printer answers, then creates the same queue with a `socket://` device URI:
+
+```sh
+sudo ./scripts/add-test-queue.sh --ip 192.168.1.50
+sudo ./scripts/add-test-queue.sh --ip 192.168.1.50:9100
+```
+
+Give the printer a fixed address, for example a DHCP reservation in the
+router, so the queue keeps working. Add `--dry-run` to see the commands
+without running them.
 
 The installer adds only:
 

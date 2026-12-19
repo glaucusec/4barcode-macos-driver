@@ -37,7 +37,7 @@ uninstall:
 	sudo ./scripts/uninstall.sh
 
 add-test-queue:
-	sudo ./scripts/add-test-queue.sh
+	sudo ./scripts/add-test-queue.sh $(if $(IP),--ip $(IP))
 
 clean:
 	rm -rf $(BUILD_DIR)
