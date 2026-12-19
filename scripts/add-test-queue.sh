@@ -71,20 +71,27 @@ if [[ "$scan" == true ]]; then
   repo_dir="$(cd "$(dirname "$0")/.." && pwd)"
   echo "Scanning the local network for TSPL printers..." >&2
   scan_output="$("$repo_dir/scripts/find-network-printers.sh" --tsv)"
+  # TSPL printers first, then devices that did not reply. Some network
+  # modules accept print jobs but never send replies, so a missing reply does
+  # not rule a device out. Bonjour-advertised printers are never offered.
   found=()
+  unverified=()
   while IFS=$'\t' read -r address row_status detail; do
-    [[ "$row_status" == "tspl" ]] && found+=("$address"$'\t'"$detail")
+    case "$row_status" in
+      tspl) found+=("$address"$'\t'"TSPL printer (replied: $detail)") ;;
+      no-reply) unverified+=("$address"$'\t'"no reply, unverified") ;;
+    esac
   done <<< "$scan_output"
+  found+=("${unverified[@]}")
   if (( ${#found} == 0 )); then
-    echo "No TSPL printer was found on the local network." >&2
-    [[ -n "$scan_output" ]] && { echo "Devices with the raw printing port open:" >&2; echo "$scan_output" >&2; }
+    echo "No candidate printer was found on the local network." >&2
     echo "If you know the printer's address, use: --ip HOST[:PORT]" >&2
     exit 1
   fi
-  echo "TSPL printers found:" >&2
+  echo "Candidate printers:" >&2
   for (( n = 1; n <= ${#found}; ++n )); do
     IFS=$'\t' read -r address detail <<< "${found[$n]}"
-    printf '  %d) %s  (replied: %s)\n' $n "$address" "$detail" >&2
+    printf '  %d) %-15s  %s\n' $n "$address" "$detail" >&2
   done
   [[ -r /dev/tty ]] || { echo "No terminal to choose from. Use --ip HOST instead." >&2; exit 1; }
   printf 'Choose a printer [1-%d]: ' ${#found} >&2
