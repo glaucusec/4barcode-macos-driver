@@ -87,6 +87,20 @@ Give the printer a fixed address, for example a DHCP reservation in the
 router, so the queue keeps working. Add `--dry-run` to see the commands
 without running them.
 
+If you do not know the address, scan the local network and choose a printer
+from the list:
+
+```sh
+sudo ./scripts/add-test-queue.sh --scan
+```
+
+The scan uses `scripts/find-network-printers.sh`, which you can also run on its
+own without sudo (`--json` or `--tsv` for scripts). It checks each address on
+the local subnet (up to 1024 addresses) for port 9100, skips printers that
+announce themselves with Bonjour, and sends the TSPL identity query `~!T` to
+the remaining devices. A non-TSPL printer that does not use Bonjour can print
+the query as text; use `--no-query` to list open devices without querying them.
+
 The installer adds only:
 
 - `/Library/Printers/4BarcodeOpen/bin/rasterto4barcode-tspl`

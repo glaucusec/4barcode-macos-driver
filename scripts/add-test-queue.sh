@@ -3,14 +3,17 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: sudo ./scripts/add-test-queue.sh [--ip HOST[:PORT]] [--dry-run]
+Usage: sudo ./scripts/add-test-queue.sh [--ip HOST[:PORT] | --scan] [--dry-run]
 
 Creates the side-by-side CUPS queue 4BARCODE_4B_2054N_Open.
 
 Options:
   --ip HOST[:PORT]  Use a network printer at HOST (an IPv4 address or host
                     name) through a raw socket. PORT defaults to 9100.
-                    Without --ip, the printer is discovered over USB.
+                    Without --ip or --scan, the printer is discovered over
+                    USB.
+  --scan            Find TSPL printers on the local network with
+                    find-network-printers.sh, then choose one.
   --dry-run         Print the commands without running them. Does not need
                     sudo.
   -h, --help        Show this help.
@@ -18,6 +21,7 @@ EOF
 }
 
 network_target=""
+scan=false
 dry_run=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -25,6 +29,10 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 && -n "$2" ]] || { echo "--ip needs HOST[:PORT]" >&2; usage >&2; exit 2; }
       network_target="$2"
       shift 2
+      ;;
+    --scan)
+      scan=true
+      shift
       ;;
     --dry-run)
       dry_run=true
@@ -42,6 +50,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$scan" == true && -n "$network_target" ]]; then
+  echo "Use either --ip or --scan, not both." >&2
+  exit 2
+fi
+
 if [[ "$dry_run" == false && $EUID -ne 0 ]]; then
   echo "Run with sudo: sudo ./scripts/add-test-queue.sh" >&2
   exit 1
@@ -53,6 +66,35 @@ filter_path="/usr/libexec/cups/filter/rasterto4barcode-tspl"
 
 [[ -f "$ppd_path" ]] || { echo "Install the driver first: sudo ./scripts/install.sh" >&2; exit 1; }
 [[ -x "$filter_path" ]] || { echo "Native filter is not installed at $filter_path" >&2; exit 1; }
+
+if [[ "$scan" == true ]]; then
+  repo_dir="$(cd "$(dirname "$0")/.." && pwd)"
+  echo "Scanning the local network for TSPL printers..." >&2
+  scan_output="$("$repo_dir/scripts/find-network-printers.sh" --tsv)"
+  found=()
+  while IFS=$'\t' read -r address row_status detail; do
+    [[ "$row_status" == "tspl" ]] && found+=("$address"$'\t'"$detail")
+  done <<< "$scan_output"
+  if (( ${#found} == 0 )); then
+    echo "No TSPL printer was found on the local network." >&2
+    [[ -n "$scan_output" ]] && { echo "Devices with the raw printing port open:" >&2; echo "$scan_output" >&2; }
+    echo "If you know the printer's address, use: --ip HOST[:PORT]" >&2
+    exit 1
+  fi
+  echo "TSPL printers found:" >&2
+  for (( n = 1; n <= ${#found}; ++n )); do
+    IFS=$'\t' read -r address detail <<< "${found[$n]}"
+    printf '  %d) %s  (replied: %s)\n' $n "$address" "$detail" >&2
+  done
+  [[ -r /dev/tty ]] || { echo "No terminal to choose from. Use --ip HOST instead." >&2; exit 1; }
+  printf 'Choose a printer [1-%d]: ' ${#found} >&2
+  read -r choice < /dev/tty
+  if [[ ! "$choice" =~ '^[0-9]+$' ]] || (( choice < 1 || choice > ${#found} )); then
+    echo "Invalid choice: $choice" >&2
+    exit 2
+  fi
+  network_target="${found[$choice]%%$'\t'*}"
+fi
 
 if [[ -n "$network_target" ]]; then
   host="${network_target%%:*}"
