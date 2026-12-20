@@ -123,7 +123,8 @@ enum QualitySamples {
     let barcodeHeight = min(max(height / 10, 40), 120)
     let top = margin + titleHeight + 8
     let stripTop = top + headerHeight + 4
-    let footer = barcodeHeight + 8 + 12 + margin
+    // A wider bottom margin: on a 4x6 label the last 10 dots were cut off.
+    let footer = barcodeHeight + 8 + 12 + 2 * margin
     let stripHeight = max(height - stripTop - 8 - footer, 8)
     let image = stripImage(width: columnWidth, height: stripHeight)
 
