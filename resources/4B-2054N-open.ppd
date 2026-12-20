@@ -19,6 +19,7 @@
 *cupsVersion: 2.0
 *cupsManualCopies: False
 *cupsFilter: "application/vnd.cups-raster 0 rasterto4barcode-tspl"
+*APPrinterUtilityPath: "/Library/Printers/4BarcodeOpen/Utilities/4BarcodeUtility.app"
 *cupsLanguages: "en"
 *cupsSNMPSupplies: False
 *MaxMediaWidth: "306.14"

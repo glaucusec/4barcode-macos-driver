@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+### Added
+
+- **4B-2054N Utility** app, opened from **Printers & Scanners → Options &
+  Supplies → Utility**. It sets the queue's default options for the current
+  user or for all users, and runs printer tasks (feed, gap and black-mark
+  calibration, self-test).
+- The PPD links the utility with `*APPrinterUtilityPath`.
+- `make utility` builds the app with `swiftc`, so Xcode is not required.
+  `make test` also runs the utility's parser and safety checks.
+
 ## 0.1.0 - 2026-09-22
 
 First public alpha release.
