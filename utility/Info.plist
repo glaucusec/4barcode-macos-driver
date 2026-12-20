@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleDisplayName</key><string>4B-2054N Utility</string>
+  <key>CFBundleExecutable</key><string>4BarcodeUtility</string>
+  <key>CFBundleIdentifier</key><string>io.github.4barcode-community.utility</string>
+  <key>CFBundleName</key><string>4B-2054N Utility</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSAppleEventsUsageDescription</key><string>The utility asks macOS for an administrator password to save printer defaults for all users.</string>
+  <key>NSHumanReadableCopyright</key><string>MIT License</string>
+</dict>
+</plist>

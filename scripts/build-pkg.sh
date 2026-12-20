@@ -22,12 +22,15 @@ trap 'rm -rf "$stage_dir"' EXIT
 make -C "$repo_dir" clean all check-arch
 
 install -d -m 0755 "$stage_dir/Library/Printers/4BarcodeOpen/bin"
+install -d -m 0755 "$stage_dir/Library/Printers/4BarcodeOpen/Utilities"
 install -d -m 0755 "$stage_dir/Library/Printers/PPDs/Contents/Resources"
 install -d -m 0755 "$stage_dir/usr/libexec/cups/filter"
 install -m 0755 "$repo_dir/build/rasterto4barcode-tspl" \
   "$stage_dir/Library/Printers/4BarcodeOpen/bin/rasterto4barcode-tspl"
 codesign --force --sign - \
   "$stage_dir/Library/Printers/4BarcodeOpen/bin/rasterto4barcode-tspl"
+cp -R "$repo_dir/build/4BarcodeUtility.app" \
+  "$stage_dir/Library/Printers/4BarcodeOpen/Utilities/4BarcodeUtility.app"
 install -m 0644 "$repo_dir/resources/4B-2054N-open.ppd" \
   "$stage_dir/Library/Printers/PPDs/Contents/Resources/4B-2054N-open.ppd"
 install -m 0755 "$repo_dir/build/rasterto4barcode-tspl" \

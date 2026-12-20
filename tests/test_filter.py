@@ -7,6 +7,8 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FILTER = ROOT / "build" / "rasterto4barcode-tspl"
 GENERATOR = ROOT / "build" / "make_test_raster"
+GRAY_GENERATOR = ROOT / "build" / "make_gray_raster"
+UTILITY_TESTS = ROOT / "build" / "utility-tests"
 
 
 class FilterTests(unittest.TestCase):
@@ -21,6 +23,46 @@ class FilterTests(unittest.TestCase):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
             )
+
+    def test_utility_halftone_matches_filter(self):
+        # The utility's quality samples copy the filter's halftone code. They
+        # must give the same dots as the filter for the same image.
+        width, height = 61, 37
+        luma = bytearray()
+        seed = 12345
+        for y in range(height):
+            for x in range(width):
+                seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+                gradient = (x * 255) // (width - 1)
+                luma.append((gradient + (seed >> 16) % 61 - 30) % 256
+                            if y % 5 else gradient)
+        stride = (width + 7) // 8
+        cases = [("None", ""), ("Ordered", ""), ("FloydSteinberg", ""),
+                 ("FloydSteinberg", "negative")]
+        with tempfile.TemporaryDirectory() as directory:
+            raster = pathlib.Path(directory) / "gray.ras"
+            subprocess.run([GRAY_GENERATOR, raster, str(width), str(height)],
+                           input=bytes(luma), check=True)
+            for mode, negative in cases:
+                with self.subTest(mode=mode, negative=negative):
+                    options = f"HalftoneType={mode}"
+                    if negative:
+                        options += " NegativeImage=True"
+                    tspl = subprocess.run(
+                        [FILTER, "1", "test", "fixture", "1", options, raster],
+                        check=True, stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE).stdout
+                    header = f"BITMAP 0,0,{stride},{height},0,".encode()
+                    start = tspl.index(header) + len(header)
+                    filter_bits = bytes(
+                        b ^ 0xFF for b in tspl[start:start + stride * height])
+                    args = [UTILITY_TESTS, "halftone", mode, str(width),
+                            str(height)] + ([negative] if negative else [])
+                    utility_bits = subprocess.run(
+                        args, input=bytes(luma), check=True,
+                        stdout=subprocess.PIPE).stdout
+                    self.assertEqual(len(utility_bits), stride * height)
+                    self.assertEqual(utility_bits, filter_bits)
 
     def test_native_architecture(self):
         result = subprocess.run(["file", FILTER], check=True, text=True,

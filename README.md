@@ -77,11 +77,46 @@ The helper discovers the attached printer's USB URI and creates
 The installer adds only:
 
 - `/Library/Printers/4BarcodeOpen/bin/rasterto4barcode-tspl`
+- `/Library/Printers/4BarcodeOpen/Utilities/4BarcodeUtility.app`
 - `/usr/libexec/cups/filter/rasterto4barcode-tspl` (a symlink)
 - `/Library/Printers/PPDs/Contents/Resources/4B-2054N-open.ppd`
 
 It does not replace `/usr/libexec/cups/backend/usb` and does not create cron
 jobs or background services.
+
+### 4B-2054N Utility
+
+The print dialog shows every driver option under **Printer Features**, but
+macOS has no screen for the queue's default options. The **4B-2054N Utility**
+app sets them:
+
+1. Open **System Settings → Printers & Scanners**, select the printer, and
+   click **Options & Supplies → Utility → Open Printer Utility**.
+2. Choose the defaults, for example page size, media tracking, gap height,
+   speed and darkness.
+3. Click **Save for Me** (your user only), or **Save for All Users…** (asks for
+   an administrator password). **Reset My Defaults** removes your own defaults.
+
+The app also runs printer tasks: feed one label, calibrate the media sensor,
+and print a self-test page. Each task asks first, because it uses media.
+Calibration follows the **Media Tracking** setting: labels with gaps calibrate
+the gap sensor, and black-mark media calibrate the black-mark sensor.
+Continuous media need no calibration. Calibrating the wrong sensor would leave
+the printer in the wrong media mode, so the app offers only the matching one.
+
+**Print quality samples** prints 4 labels, one at each darkness (4, 8, 12 and
+15). Each label shows the Threshold, Ordered and Floyd-Steinberg halftones side
+by side on the same grey test image, with a barcode and small text. Darkness
+applies to a whole label, so each level needs its own label. The app makes the
+halftones with a copy of the filter's code; `make test` checks that both give
+the same dots for the same image.
+
+The PPD links the app with `*APPrinterUtilityPath`. macOS opens a printer
+utility only from inside `/Library/Printers`, so the installer puts it there.
+Queues created before this version keep their old PPD copy: run
+`sudo ./scripts/install.sh` again, or remove and re-add the printer, to get the
+**Utility** tab. `install.sh` keeps the queue's default options when it loads
+the new PPD. The app needs macOS 13 or later.
 
 ### Free unsigned package installation
 
