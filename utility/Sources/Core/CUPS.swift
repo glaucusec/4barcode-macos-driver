@@ -60,8 +60,10 @@ enum PrinterTask: String, CaseIterable, Identifiable {
   var detail: String {
     switch self {
     case .feed: return "Advances the media by one label."
-    case .calibrateGap: return "Feeds a few labels to measure the gap between labels."
-    case .calibrateMark: return "Feeds a few labels to measure the black marks."
+    case .calibrateGap: return "For labels with gaps. Feeds a few labels to measure the gap between labels."
+    case .calibrateMark:
+      return "Only for media with black marks on the back. Feeds a few labels, and leaves the printer in "
+        + "black-mark mode until the next print job or gap calibration."
     case .selfTest: return "Prints the printer's configuration page."
     }
   }
