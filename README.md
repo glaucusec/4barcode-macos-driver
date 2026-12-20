@@ -97,9 +97,12 @@ app sets them:
 3. Click **Save for Me** (your user only), or **Save for All Users…** (asks for
    an administrator password). **Reset My Defaults** removes your own defaults.
 
-The app also runs printer tasks: feed one label, calibrate the gap or
-black-mark sensor, and print a self-test page. Each task asks first, because
-it uses media.
+The app also runs printer tasks: feed one label, calibrate the media sensor,
+and print a self-test page. Each task asks first, because it uses media.
+Calibration follows the **Media Tracking** setting: labels with gaps calibrate
+the gap sensor, and black-mark media calibrate the black-mark sensor.
+Continuous media need no calibration. Calibrating the wrong sensor would leave
+the printer in the wrong media mode, so the app offers only the matching one.
 
 The PPD links the app with `*APPrinterUtilityPath`. macOS opens a printer
 utility only from inside `/Library/Printers`, so the installer puts it there.

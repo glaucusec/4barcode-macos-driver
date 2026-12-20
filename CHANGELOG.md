@@ -8,8 +8,8 @@ All notable changes to this project are documented here.
 
 - **4B-2054N Utility** app, opened from **Printers & Scanners → Options &
   Supplies → Utility**. It sets the queue's default options for the current
-  user or for all users, and runs printer tasks (feed, gap and black-mark
-  calibration, self-test).
+  user or for all users, and runs printer tasks (feed, media sensor
+  calibration that follows the Media Tracking setting, self-test).
 - The PPD links the utility with `*APPrinterUtilityPath`.
 - `make utility` builds the app with `swiftc`, so Xcode is not required.
   `make test` also runs the utility's parser and safety checks.

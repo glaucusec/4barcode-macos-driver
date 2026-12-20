@@ -43,36 +43,54 @@ func runCommand(_ path: String, _ arguments: [String], input: Data? = nil) throw
 
 /// TSPL maintenance commands, sent as raw jobs through the queue so they work
 /// over USB and over the network.
+///
+/// There is one calibration task. It follows the queue's Media Tracking
+/// (PaperType) setting, because gap and black-mark calibration are either/or:
+/// calibrating the wrong sensor leaves the printer in the wrong media mode.
 enum PrinterTask: String, CaseIterable, Identifiable {
-  case feed, calibrateGap, calibrateMark, selfTest
+  case feed, calibrate, selfTest
 
   var id: String { rawValue }
 
-  var title: String {
+  func title(mediaTracking: String) -> String {
     switch self {
     case .feed: return "Feed one label"
-    case .calibrateGap: return "Calibrate gap sensor"
-    case .calibrateMark: return "Calibrate black-mark sensor"
+    case .calibrate:
+      switch mediaTracking {
+      case "LabelMark": return "Calibrate black-mark sensor"
+      case "Continue": return "Calibrate media sensor"
+      default: return "Calibrate gap sensor"
+      }
     case .selfTest: return "Print self-test"
     }
   }
 
-  var detail: String {
+  func detail(mediaTracking: String) -> String {
     switch self {
     case .feed: return "Advances the media by one label."
-    case .calibrateGap: return "For labels with gaps. Feeds a few labels to measure the gap between labels."
-    case .calibrateMark:
-      return "Only for media with black marks on the back. Feeds a few labels, and leaves the printer in "
-        + "black-mark mode until the next print job or gap calibration."
+    case .calibrate:
+      switch mediaTracking {
+      case "LabelMark":
+        return "Media Tracking is set to black marks. Feeds a few labels to measure the marks."
+      case "Continue":
+        return "Continuous media needs no calibration. Set Media Tracking to gaps or black marks to calibrate."
+      default:
+        return "Media Tracking is set to gaps. Feeds a few labels to measure the gap between labels."
+      }
     case .selfTest: return "Prints the printer's configuration page."
     }
   }
 
-  var tspl: String {
+  /// The TSPL command, or nil when the task does not apply to this media.
+  func tspl(mediaTracking: String) -> String? {
     switch self {
     case .feed: return "FORMFEED\r\n"
-    case .calibrateGap: return "GAPDETECT\r\n"
-    case .calibrateMark: return "BLINEDETECT\r\n"
+    case .calibrate:
+      switch mediaTracking {
+      case "LabelMark": return "BLINEDETECT\r\n"
+      case "Continue": return nil
+      default: return "GAPDETECT\r\n"
+      }
     case .selfTest: return "SELFTEST\r\n"
     }
   }
@@ -167,11 +185,15 @@ enum CUPS {
   }
 
   /// Sends a TSPL maintenance command as a raw job.
-  static func run(_ task: PrinterTask, queue: String) throws {
+  static func run(_ task: PrinterTask, queue: String, mediaTracking: String) throws {
     guard SafeToken.isValid(queue) else { throw CommandError.invalidValue(queue) }
+    guard let tspl = task.tspl(mediaTracking: mediaTracking) else {
+      throw CommandError.failed(task.detail(mediaTracking: mediaTracking))
+    }
     let result = try runCommand(
-      "/usr/bin/lp", ["-d", queue, "-o", "raw", "-t", "4BARCODE utility: \(task.title)"],
-      input: Data(task.tspl.utf8))
+      "/usr/bin/lp",
+      ["-d", queue, "-o", "raw", "-t", "4BARCODE utility: \(task.title(mediaTracking: mediaTracking))"],
+      input: Data(tspl.utf8))
     guard result.status == 0 else { throw CommandError.failed(result.error) }
   }
 }

@@ -31,6 +31,9 @@ final class Model: ObservableObject {
 
   var hasChanges: Bool { changes.isEmpty == false }
 
+  /// The Media Tracking choice shown in the window, saved or not.
+  var mediaTracking: String { edited["PaperType"] ?? "LabelGaps" }
+
   var changes: [String: String] {
     edited.filter { saved[$0.key] != $0.value }
   }
@@ -84,8 +87,8 @@ final class Model: ObservableObject {
 
   func run(_ task: PrinterTask) {
     do {
-      try CUPS.run(task, queue: queue)
-      show("Sent: \(task.title).")
+      try CUPS.run(task, queue: queue, mediaTracking: mediaTracking)
+      show("Sent: \(task.title(mediaTracking: mediaTracking)).")
     } catch { show(error) }
   }
 
@@ -123,11 +126,12 @@ struct ContentView: View {
             ForEach(PrinterTask.allCases) { task in
               HStack {
                 VStack(alignment: .leading) {
-                  Text(task.title)
-                  Text(task.detail).font(.caption).foregroundStyle(.secondary)
+                  Text(task.title(mediaTracking: model.mediaTracking))
+                  Text(task.detail(mediaTracking: model.mediaTracking)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Run…") { model.pendingTask = task }
+                  .disabled(task.tspl(mediaTracking: model.mediaTracking) == nil)
               }
             }
           } header: {
@@ -144,13 +148,13 @@ struct ContentView: View {
     }
     .onAppear { model.refreshQueues() }
     .confirmationDialog(
-      model.pendingTask?.title ?? "",
+      model.pendingTask?.title(mediaTracking: model.mediaTracking) ?? "",
       isPresented: Binding(get: { model.pendingTask != nil }, set: { if !$0 { model.pendingTask = nil } })
     ) {
       Button("Run") { if let task = model.pendingTask { model.run(task) } }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text(model.pendingTask.map { "\($0.detail) This uses media on \(model.queue)." } ?? "")
+      Text(model.pendingTask.map { "\($0.detail(mediaTracking: model.mediaTracking)) This uses media on \(model.queue)." } ?? "")
     }
   }
 

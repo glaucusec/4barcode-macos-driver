@@ -54,7 +54,14 @@ check(LpoptionsFile.removeEntry("Dest Q a=1\nDest R b=2\n", queue: "Q") == "Dest
 check(LpoptionsFile.removeEntry("Default Q a=1\n", queue: "Q") == "Default Q\n", "Default keeps queue name")
 
 // Printer tasks are fixed TSPL commands.
-check(PrinterTask.allCases.map(\.tspl) == ["FORMFEED\r\n", "GAPDETECT\r\n", "BLINEDETECT\r\n", "SELFTEST\r\n"], "TSPL task commands")
+check(PrinterTask.feed.tspl(mediaTracking: "LabelGaps") == "FORMFEED\r\n", "feed command")
+check(PrinterTask.selfTest.tspl(mediaTracking: "LabelGaps") == "SELFTEST\r\n", "self-test command")
+// Gap and black-mark calibration are either/or, chosen by Media Tracking.
+check(PrinterTask.calibrate.tspl(mediaTracking: "LabelGaps") == "GAPDETECT\r\n", "gap labels calibrate the gap sensor")
+check(PrinterTask.calibrate.tspl(mediaTracking: "LabelMark") == "BLINEDETECT\r\n", "black-mark media calibrate the mark sensor")
+check(PrinterTask.calibrate.tspl(mediaTracking: "Continue") == nil, "continuous media has no calibration")
+check(PrinterTask.calibrate.title(mediaTracking: "LabelMark") == "Calibrate black-mark sensor", "title follows media")
+check(PrinterTask.allCases.count == 3, "one calibration task")
 
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("All utility checks passed")
