@@ -22,6 +22,7 @@ check-arch: $(TARGET)
 
 test: $(TARGET)
 	$(CC) $(CPPFLAGS) $(CFLAGS) tests/make_test_raster.c -o $(BUILD_DIR)/make_test_raster $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) tests/make_gray_raster.c -o $(BUILD_DIR)/make_gray_raster $(LDLIBS)
 	python3 tests/test_filter.py
 	cupstestppd -I filters -q resources/4B-2054N-open.ppd
 

@@ -136,7 +136,14 @@ Printer queues are intentionally left untouched.
 - Gap, black-mark, and continuous media
 - Direct thermal and thermal transfer modes
 - Speed and darkness
-- Threshold, ordered, and Floyd–Steinberg monochrome conversion
+- Threshold, ordered, Floyd–Steinberg, and clustered monochrome conversion
+
+For photos and grey areas, choose **Halftone → Clustered (thermal)**. A thermal
+head barely darkens a dot that has no printed neighbour above, below, left or
+right. Ordered and Floyd–Steinberg place dots apart, and near 50% grey they form
+a checkerboard that prints almost white. Clustered dots grow together from the
+centre of each 4×4-dot cell, so they print evenly. Threshold remains the best
+choice for text and barcodes.
 - Mirror, negative, and 180-degree rotation
 - Tear, peel, and cutter commands
 
