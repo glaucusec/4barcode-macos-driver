@@ -104,6 +104,13 @@ the gap sensor, and black-mark media calibrate the black-mark sensor.
 Continuous media need no calibration. Calibrating the wrong sensor would leave
 the printer in the wrong media mode, so the app offers only the matching one.
 
+**Print quality samples** prints 4 labels, one at each darkness (4, 8, 12 and
+15). Each label shows the Threshold, Ordered and Floyd-Steinberg halftones side
+by side on the same grey test image, with a barcode and small text. Darkness
+applies to a whole label, so each level needs its own label. The app makes the
+halftones with a copy of the filter's code; `make test` checks that both give
+the same dots for the same image.
+
 The PPD links the app with `*APPrinterUtilityPath`. macOS opens a printer
 utility only from inside `/Library/Printers`, so the installer puts it there.
 Queues created before this version keep their old PPD copy: run

@@ -48,7 +48,7 @@ func runCommand(_ path: String, _ arguments: [String], input: Data? = nil) throw
 /// (PaperType) setting, because gap and black-mark calibration are either/or:
 /// calibrating the wrong sensor leaves the printer in the wrong media mode.
 enum PrinterTask: String, CaseIterable, Identifiable {
-  case feed, calibrate, selfTest
+  case feed, calibrate, selfTest, qualitySamples
 
   var id: String { rawValue }
 
@@ -62,6 +62,7 @@ enum PrinterTask: String, CaseIterable, Identifiable {
       default: return "Calibrate gap sensor"
       }
     case .selfTest: return "Print self-test"
+    case .qualitySamples: return "Print quality samples (4 labels)"
     }
   }
 
@@ -78,10 +79,14 @@ enum PrinterTask: String, CaseIterable, Identifiable {
         return "Media Tracking is set to gaps. Feeds a few labels to measure the gap between labels."
       }
     case .selfTest: return "Prints the printer's configuration page."
+    case .qualitySamples:
+      return "Prints one label at each darkness: 4, 8, 12 and 15. Each label shows the Threshold, "
+        + "Ordered and Floyd-Steinberg halftones side by side."
     }
   }
 
   /// The TSPL command, or nil when the task does not apply to this media.
+  /// Quality samples are binary, built by QualitySamples, so they are nil here.
   func tspl(mediaTracking: String) -> String? {
     switch self {
     case .feed: return "FORMFEED\r\n"
@@ -92,6 +97,7 @@ enum PrinterTask: String, CaseIterable, Identifiable {
       default: return "GAPDETECT\r\n"
       }
     case .selfTest: return "SELFTEST\r\n"
+    case .qualitySamples: return nil
     }
   }
 }
@@ -185,15 +191,11 @@ enum CUPS {
   }
 
   /// Sends a TSPL maintenance command as a raw job.
-  static func run(_ task: PrinterTask, queue: String, mediaTracking: String) throws {
+  /// Sends TSPL as a raw job. The title is the job name shown in the queue.
+  static func sendRaw(_ payload: Data, title: String, queue: String) throws {
     guard SafeToken.isValid(queue) else { throw CommandError.invalidValue(queue) }
-    guard let tspl = task.tspl(mediaTracking: mediaTracking) else {
-      throw CommandError.failed(task.detail(mediaTracking: mediaTracking))
-    }
     let result = try runCommand(
-      "/usr/bin/lp",
-      ["-d", queue, "-o", "raw", "-t", "4BARCODE utility: \(task.title(mediaTracking: mediaTracking))"],
-      input: Data(tspl.utf8))
+      "/usr/bin/lp", ["-d", queue, "-o", "raw", "-t", "4BARCODE utility: \(title)"], input: payload)
     guard result.status == 0 else { throw CommandError.failed(result.error) }
   }
 }

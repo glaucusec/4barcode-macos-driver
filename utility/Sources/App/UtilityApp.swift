@@ -23,6 +23,7 @@ final class Model: ObservableObject {
   @Published var queues: [String] = []
   @Published var queue: String = "" { didSet { if queue != oldValue { load() } } }
   @Published var groups: [PPDGroup] = []
+  @Published var ppd = ""
   @Published var saved: [String: String] = [:]
   @Published var edited: [String: String] = [:]
   @Published var message: String?
@@ -34,6 +35,24 @@ final class Model: ObservableObject {
   /// The Media Tracking choice shown in the window, saved or not.
   var mediaTracking: String { edited["PaperType"] ?? "LabelGaps" }
 
+  /// The TSPL to send for a task, using the settings shown in the window.
+  /// Nil when the task does not apply.
+  func payload(for task: PrinterTask) -> Data? {
+    guard task == .qualitySamples else { return task.tspl(mediaTracking: mediaTracking).map { Data($0.utf8) } }
+    guard let dots = QualitySamples.labelDots(ppd: ppd, pageSize: edited["PageSize"] ?? "") else { return nil }
+    let media = SampleMedia(
+      paperType: mediaTracking, gapMM: Int(edited["GapsHeight"] ?? "") ?? 3, speed: Int(edited["PrintSpeed"] ?? "") ?? 4)
+    return QualitySamples.job(width: dots.width, height: dots.height, media: media)
+  }
+
+  func detail(for task: PrinterTask) -> String {
+    let text = task.detail(mediaTracking: mediaTracking)
+    if task == .qualitySamples && payload(for: task) == nil {
+      return text + " Choose a standard page size to print them."
+    }
+    return text
+  }
+
   var changes: [String: String] {
     edited.filter { saved[$0.key] != $0.value }
   }
@@ -44,10 +63,11 @@ final class Model: ObservableObject {
   }
 
   func load() {
-    groups = []; saved = [:]; edited = [:]
+    groups = []; saved = [:]; edited = [:]; ppd = ""
     guard !queue.isEmpty else { return }
     do {
-      groups = PPDParser.parse(try CUPS.ppdText(for: queue))
+      ppd = try CUPS.ppdText(for: queue)
+      groups = PPDParser.parse(ppd)
       var current = try CUPS.currentChoices(for: queue)
       for option in groups.flatMap(\.options) where current[option.keyword] == nil {
         current[option.keyword] = option.defaultChoice
@@ -87,7 +107,8 @@ final class Model: ObservableObject {
 
   func run(_ task: PrinterTask) {
     do {
-      try CUPS.run(task, queue: queue, mediaTracking: mediaTracking)
+      guard let payload = payload(for: task) else { throw CommandError.failed(detail(for: task)) }
+      try CUPS.sendRaw(payload, title: task.title(mediaTracking: mediaTracking), queue: queue)
       show("Sent: \(task.title(mediaTracking: mediaTracking)).")
     } catch { show(error) }
   }
@@ -127,11 +148,11 @@ struct ContentView: View {
               HStack {
                 VStack(alignment: .leading) {
                   Text(task.title(mediaTracking: model.mediaTracking))
-                  Text(task.detail(mediaTracking: model.mediaTracking)).font(.caption).foregroundStyle(.secondary)
+                  Text(model.detail(for: task)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Run…") { model.pendingTask = task }
-                  .disabled(task.tspl(mediaTracking: model.mediaTracking) == nil)
+                  .disabled(model.payload(for: task) == nil)
               }
             }
           } header: {
@@ -154,7 +175,7 @@ struct ContentView: View {
       Button("Run") { if let task = model.pendingTask { model.run(task) } }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text(model.pendingTask.map { "\($0.detail(mediaTracking: model.mediaTracking)) This uses media on \(model.queue)." } ?? "")
+      Text(model.pendingTask.map { "\(model.detail(for: $0)) This uses media on \(model.queue)." } ?? "")
     }
   }
 

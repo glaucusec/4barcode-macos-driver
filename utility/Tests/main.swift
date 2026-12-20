@@ -7,6 +7,19 @@ func check(_ condition: @autoclosure () -> Bool, _ name: String, line: Int = #li
   if condition() { print("ok   \(name)") } else { print("FAIL \(name) (line \(line))"); failures += 1 }
 }
 
+// "halftone MODE WIDTH HEIGHT [negative]": reads luminance on stdin and writes
+// the utility's dark-dot mask on stdout. tests/test_filter.py compares it
+// with the filter's output for the same image.
+if CommandLine.arguments.count >= 5, CommandLine.arguments[1] == "halftone" {
+  let args = CommandLine.arguments
+  guard let mode = Halftone(rawValue: args[2]), let width = Int(args[3]), let height = Int(args[4]) else { exit(2) }
+  let luma = [UInt8](FileHandle.standardInput.readDataToEndOfFile())
+  guard luma.count == width * height else { exit(3) }
+  let mask = mode.darkMask(luma: luma, width: width, height: height, negative: args.count > 5 && args[5] == "negative")
+  FileHandle.standardOutput.write(Data(mask))
+  exit(0)
+}
+
 let ppdPath = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "resources/4B-2054N-open.ppd"
 let ppd = try String(contentsOfFile: ppdPath, encoding: .isoLatin1)
 
@@ -61,7 +74,31 @@ check(PrinterTask.calibrate.tspl(mediaTracking: "LabelGaps") == "GAPDETECT\r\n",
 check(PrinterTask.calibrate.tspl(mediaTracking: "LabelMark") == "BLINEDETECT\r\n", "black-mark media calibrate the mark sensor")
 check(PrinterTask.calibrate.tspl(mediaTracking: "Continue") == nil, "continuous media has no calibration")
 check(PrinterTask.calibrate.title(mediaTracking: "LabelMark") == "Calibrate black-mark sensor", "title follows media")
-check(PrinterTask.allCases.count == 3, "one calibration task")
+check(PrinterTask.allCases.filter { $0.title(mediaTracking: "LabelGaps").hasPrefix("Calibrate") }.count == 1, "one calibration task")
+
+// Quality samples.
+let dots = QualitySamples.labelDots(ppd: ppd, pageSize: "4x6.Fullbleed")
+check(dots?.width == 812 && dots?.height == 1218, "4x6 label is 812 x 1218 dots")
+check(QualitySamples.labelDots(ppd: ppd, pageSize: "Custom.100x150mm") == nil, "custom size has no sample size")
+check(QualitySamples.labelDots(ppd: ppd, pageSize: "2x4.Fullbleed")?.width == 406, "2x4 label width")
+let strip = QualitySamples.stripImage(width: 16, height: 80)
+check(strip.first == 255 && strip.last == 0, "strip runs white to black")
+let sampleJob = String(decoding: QualitySamples.job(width: 812, height: 1218, media: SampleMedia(paperType: "LabelGaps", gapMM: 2, speed: 4)), as: UTF8.self)
+check(sampleJob.components(separatedBy: "PRINT 1,1\r\n").count - 1 == 4, "samples print 4 labels")
+check(QualitySamples.darknessLevels.allSatisfy { sampleJob.contains("DENSITY \($0)\r\n") }, "one label per darkness level")
+check(sampleJob.components(separatedBy: "BITMAP ").count - 1 == 12, "3 halftone strips on each label")
+check(sampleJob.contains("GAP 2 mm, 0 mm\r\n") && !sampleJob.contains("BLINE"), "samples keep gap media mode")
+check(String(decoding: QualitySamples.label(width: 812, height: 1218, darkness: 8, media: SampleMedia(paperType: "LabelMark", gapMM: 3, speed: 4)), as: UTF8.self).contains("BLINE 3 mm, 0 mm"), "samples keep black-mark media mode")
+for (width, height) in [(812, 1218), (406, 812), (464, 305)] {
+  let text = String(decoding: QualitySamples.label(width: width, height: height, darkness: 8, media: SampleMedia()), as: UTF8.self)
+  let fits = text.split(separator: "\r\n").filter { $0.hasPrefix("BITMAP ") || $0.hasPrefix("TEXT ") || $0.hasPrefix("BARCODE ") }.allSatisfy { line in
+    let numbers = line.split(separator: " ", maxSplits: 1)[1].split(separator: ",").prefix(4).compactMap { Int($0) }
+    guard numbers.count >= 2, numbers[0] >= 0, numbers[1] >= 0, numbers[0] < width, numbers[1] < height else { return false }
+    if line.hasPrefix("BITMAP ") { return numbers[0] + numbers[2] * 8 <= width && numbers[1] + numbers[3] <= height }
+    return true
+  }
+  check(fits, "sample layout fits a \(width) x \(height) dot label")
+}
 
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("All utility checks passed")
