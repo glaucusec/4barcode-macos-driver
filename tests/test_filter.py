@@ -7,6 +7,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FILTER = ROOT / "build" / "rasterto4barcode-tspl"
 GENERATOR = ROOT / "build" / "make_test_raster"
+GRAY_GENERATOR = ROOT / "build" / "make_gray_raster"
 
 
 class FilterTests(unittest.TestCase):
@@ -21,6 +22,55 @@ class FilterTests(unittest.TestCase):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
             )
+
+    def halftone_gradient(self, mode, width=64, height=256):
+        """Returns the filter's dark-dot rows for a white-to-black gradient."""
+        luma = bytes(255 - y * 255 // (height - 1)
+                     for y in range(height) for _ in range(width))
+        stride = (width + 7) // 8
+        with tempfile.TemporaryDirectory() as directory:
+            raster = pathlib.Path(directory) / "gray.ras"
+            subprocess.run([GRAY_GENERATOR, raster, str(width), str(height)],
+                           input=luma, check=True)
+            tspl = subprocess.run(
+                [FILTER, "1", "test", "fixture", "1", f"HalftoneType={mode}",
+                 raster],
+                check=True, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE).stdout
+        header = f"BITMAP 0,0,{stride},{height},0,".encode()
+        start = tspl.index(header) + len(header)
+        data = bytes(b ^ 0xFF for b in tspl[start:start + stride * height])
+        return [[(data[y * stride + x // 8] >> (7 - x % 8)) & 1
+                 for x in range(width)] for y in range(height)]
+
+    @staticmethod
+    def lone_dot_share(dots, rows):
+        """Share of printed dots with no printed dot above, below, left or
+        right. A thermal head prints such dots weakly or not at all."""
+        lone = total = 0
+        for y in rows:
+            for x in range(1, len(dots[0]) - 1):
+                if dots[y][x]:
+                    total += 1
+                    lone += not (dots[y][x - 1] or dots[y][x + 1] or
+                                 dots[y - 1][x] or dots[y + 1][x])
+        return lone / total
+
+    def test_clustered_halftone_has_no_lone_dots_in_mid_greys(self):
+        mid = range(77, 179)  # 30% to 70% grey on a 256-row gradient
+        clustered = self.halftone_gradient("Clustered")
+        self.assertEqual(self.lone_dot_share(clustered, mid), 0)
+        # The dispersed halftones form a checkerboard near 50% grey.
+        self.assertGreater(self.lone_dot_share(
+            self.halftone_gradient("Ordered"), mid), 0.3)
+
+    def test_clustered_halftone_keeps_tone(self):
+        dots = self.halftone_gradient("Clustered")
+        for start in range(0, 256, 32):
+            rows = dots[start:start + 32]
+            printed = sum(map(sum, rows)) / (len(rows) * len(rows[0]))
+            wanted = sum(y / 255 for y in range(start, start + 32)) / 32
+            self.assertAlmostEqual(printed, wanted, delta=0.05)
 
     def test_native_architecture(self):
         result = subprocess.run(["file", FILTER], check=True, text=True,

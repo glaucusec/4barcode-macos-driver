@@ -12,7 +12,12 @@
 
 #define DRIVER_VERSION "0.1.1"
 
-typedef enum { DITHER_THRESHOLD, DITHER_ORDERED, DITHER_FLOYD } dither_mode_t;
+typedef enum {
+  DITHER_THRESHOLD,
+  DITHER_ORDERED,
+  DITHER_FLOYD,
+  DITHER_CLUSTERED
+} dither_mode_t;
 
 typedef struct {
   int speed;
@@ -112,6 +117,8 @@ static void parse_settings(const char *options, int argv_copies,
       settings->dither = DITHER_FLOYD;
     else if (strcasecmp(halftone, "Ordered") == 0)
       settings->dither = DITHER_ORDERED;
+    else if (strcasecmp(halftone, "Clustered") == 0)
+      settings->dither = DITHER_CLUSTERED;
   }
 }
 
@@ -201,6 +208,14 @@ static void threshold_page(uint8_t *luma, uint8_t *bits, unsigned width,
   static const uint8_t bayer4[4][4] = {
       {15, 135, 45, 165}, {195, 75, 225, 105},
       {60, 180, 30, 150}, {240, 120, 210, 90}};
+  /* Clustered dots grow from the centre of each 4x4 cell. A thermal head
+     cannot reliably darken a dot that has no printed neighbour above, below,
+     left or right, so the dispersed patterns above print almost white near
+     50% grey (a checkerboard). Clustered dots always touch. Thresholds are
+     248 - 16 * rank, where rank 0 is the first dot to print. */
+  static const uint8_t cluster4[4][4] = {
+      {56, 168, 152, 40}, {184, 248, 232, 136},
+      {72, 200, 216, 120}, {8, 88, 104, 24}};
   int *errors = NULL, *next_errors = NULL;
   if (mode == DITHER_FLOYD) {
     errors = calloc(width + 2, sizeof(int));
@@ -213,6 +228,7 @@ static void threshold_page(uint8_t *luma, uint8_t *bits, unsigned width,
       int value = luma[(size_t)y * width + x];
       int threshold = 128;
       if (mode == DITHER_ORDERED) threshold = bayer4[y % 4][x % 4];
+      if (mode == DITHER_CLUSTERED) threshold = cluster4[y % 4][x % 4];
       if (mode == DITHER_FLOYD) value = clamp_int(value + errors[x + 1] / 16, 0, 255);
       bool black = value < threshold;
       if (negative) black = !black;

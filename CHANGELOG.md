@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased
+
+### Added
+
+- Clustered halftone (`HalftoneType=Clustered`). Ordered and Floyd-Steinberg
+  form a checkerboard of lone dots near 50% grey, which a thermal head prints
+  almost white. Clustered dots always touch.
+
 ## 0.1.0 - 2026-09-22
 
 First public alpha release.
