@@ -108,7 +108,8 @@ The PPD links the app with `*APPrinterUtilityPath`. macOS opens a printer
 utility only from inside `/Library/Printers`, so the installer puts it there.
 Queues created before this version keep their old PPD copy: run
 `sudo ./scripts/install.sh` again, or remove and re-add the printer, to get the
-**Utility** tab. The app needs macOS 13 or later.
+**Utility** tab. `install.sh` keeps the queue's default options when it loads
+the new PPD. The app needs macOS 13 or later.
 
 ### Free unsigned package installation
 

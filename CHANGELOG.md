@@ -11,6 +11,9 @@ All notable changes to this project are documented here.
   user or for all users, and runs printer tasks (feed, media sensor
   calibration that follows the Media Tracking setting, self-test).
 - The PPD links the utility with `*APPrinterUtilityPath`.
+- `install.sh` keeps the queue's default options when it loads a new PPD.
+  Before, a reinstall reset them to the PPD's own defaults.
+- `scripts/ppd-defaults.sh` prints a PPD's option defaults.
 - `make utility` builds the app with `swiftc`, so Xcode is not required.
   `make test` also runs the utility's parser and safety checks.
 

@@ -30,7 +30,24 @@ cp -R "$utility" "$install_dir/Utilities/4BarcodeUtility.app"
 chown -R root:wheel "$install_dir/Utilities/4BarcodeUtility.app"
 install -o root -g wheel -m 0644 "$ppd" "$ppd_path"
 if lpstat -p "$queue_name" >/dev/null 2>&1; then
+  # Loading a new PPD resets the queue's defaults to the PPD's own. Keep the
+  # defaults that were set before (for example with the utility), for each
+  # option and choice that the new PPD still has.
+  queue_ppd="/etc/cups/ppd/$queue_name.ppd"
+  kept=()
+  if [[ -r "$queue_ppd" ]]; then
+    for pair in ${(f)"$("$repo_dir/scripts/ppd-defaults.sh" "$queue_ppd")"}; do
+      key="${pair%%=*}"
+      value="${pair#*=}"
+      if grep -q -E "^\*${key} ${value}[/:]" "$ppd"; then
+        kept+=(-o "$pair")
+      fi
+    done
+  fi
   lpadmin -p "$queue_name" -P "$ppd"
+  if (( ${#kept} > 0 )); then
+    lpadmin -p "$queue_name" "${kept[@]}"
+  fi
 fi
 launchctl kickstart -k system/org.cups.cupsd
 
